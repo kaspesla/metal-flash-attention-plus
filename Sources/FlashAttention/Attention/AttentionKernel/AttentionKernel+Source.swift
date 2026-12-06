@@ -470,6 +470,10 @@ extension AttentionKernel {
     for (uint c = 0; c < bw_c_end; c += \(blockDimensions.traversal)) {
       // S = Q * K^T
       \(QKT)
+      // The zero-padded keys of a partial last block give S = 0, so
+      // P = exp2(-L), which overflows to INF once a row's L is below -128
+      // (very negative scores), and INF * the zero padding of K is NaN in dQ.
+      \(maskAttentionMatrixEdge())
       \(maskSparsityPattern())
 
       // P = softmax(S * scaleFactor)
@@ -527,6 +531,8 @@ extension AttentionKernel {
     for (uint r = bw_r_start; r < R; r += \(blockDimensions.traversal)) {
       // S^T = K * Q^T
       \(KQT)
+      // Same for the zero-padded queries of a partial last block (see above).
+      \(maskAttentionMatrixEdge())
       \(maskSparsityPatternTransposed())
 
       // P^T = exp(S^T - L)
