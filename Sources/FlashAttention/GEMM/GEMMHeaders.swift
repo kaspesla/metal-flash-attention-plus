@@ -655,9 +655,11 @@ func createMetalSimdgroupMatrixStorage() -> String {
             ""
           )
 
-          // BF16 decoding logic.
+          // BF16 decoding logic. Each float is (low half, high half) = (0, bf16):
+          // the low halves must be zero, or whatever the register held before
+          // becomes noise in the low mantissa bits of every value.
           lines.append(
-            "bfloat4 registerForm = *(thread bfloat4*)(thread_elements())"
+            "bfloat4 registerForm = bfloat4(0)"
           )
           lines.append(
             "registerForm[1] = memoryForm0"
@@ -719,15 +721,15 @@ func createMetalSimdgroupMatrixStorage() -> String {
             ""
           )
 
-          // BF16 decoding logic.
+          // BF16 decoding logic, with zero low halves (see the two-part load).
           lines.append(
-            "bfloat4 registerForm = *(thread bfloat4*)(thread_elements())"
+            "bfloat4 registerForm = bfloat4(0)"
           )
           lines.append(
-            "((thread float*)&registerForm)[1] = *(thread float*)(&memoryForm)"
+            "registerForm[1] = memoryForm[0]"
           )
           lines.append(
-            "((thread bfloat*)&registerForm)[1] = memoryForm[0]"
+            "registerForm[3] = memoryForm[1]"
           )
           lines.append(
             "((thread bfloat4*)thread_elements())[0] = registerForm"
